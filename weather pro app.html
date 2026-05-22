@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeatherPro — Advanced Weather Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+
+:root {
+  --bg: #08090d;
+  --surface: #0f111a;
+  --surface2: #161927;
+  --surface3: #1d2235;
+  --border: #252a3d;
+  --border2: #2e3450;
+  --text: #e2e6f3;
+  --text2: #9ba3c0;
+  --text3: #5c6480;
+  --accent: #38bdf8;
+  --accent-glow: rgba(56,189,248,0.15);
+  --green: #4ade80;
+  --green-glow: rgba(74,222,128,0.12);
+  --amber: #fbbf24;
+  --amber-glow: rgba(251,191,36,0.12);
+  --red: #f87171;
+  --red-glow: rgba(248,113,113,0.12);
+  --violet: #a78bfa;
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --r: 14px;
+  --r-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-display); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+button { font-family: inherit; cursor: pointer; }
+a { text-decoration: none; }
+
+
+#weatherCanvas {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+  opacity: 0.35;
+}
+
+
+#onboarding {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 20px;
+}
+
+.ob-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 48px 44px;
+  width: 100%; max-width: 520px;
+  box-shadow: var(--shadow);
+}
+
+.ob-logo {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 32px;
+  letter-spacing: -1.5px;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+
+.ob-tagline { color: var(--text3); font-size: 13px; margin-bottom: 40px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.fg { margin-bottom: 18px; }
+.fg label {
+  display: block;
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--text3); margin-bottom: 8px;
+}
+.fg input, .fg select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.fg input:focus, .fg select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.fg input.err { border-color: var(--red); }
+.ferr { font-size: 11px; color: var(--red); margin-top: 5px; display: none; }
+.ferr.show { display: block; }
+
+.loc-row { display: flex; gap: 8px; }
+.loc-row input { flex: 1; }
+.loc-detect-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--accent); padding: 0 14px;
+  font-size: 13px; white-space: nowrap;
+  transition: all .2s;
+}
+.loc-detect-btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+
+.occ-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.occ-opt {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 14px 8px;
+  text-align: center; cursor: pointer;
+  transition: all .2s;
+}
+.occ-opt:hover { border-color: var(--accent); }
+.occ-opt.sel { border-color: var(--accent); background: var(--accent-glow); }
+.occ-opt input { display: none; }
+.occ-emoji { font-size: 24px; margin-bottom: 6px; }
+.occ-name { font-size: 10px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.ob-submit {
+  width: 100%; margin-top: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  color: #08090d;
+  border: none; border-radius: var(--r-sm);
+  padding: 15px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 0.3px;
+  transition: opacity .2s, transform .1s;
+}
+.ob-submit:hover { opacity: .92; transform: translateY(-1px); }
+.ob-submit:active { transform: translateY(0); }
+
+
+#app { display: none; position: relative; z-index: 1; }
+
+.layout { display: flex; height: 100vh; }
+
+
+.sidebar {
+  width: 240px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 24px 16px;
+  overflow-y: auto;
+  position: relative; z-index: 10;
+}
+
+.app-logo {
+  font-weight: 900; font-size: 22px;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 8px; margin-bottom: 6px;
+}
+
+.user-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  margin-bottom: 24px;
+}
+.uc-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.uc-city { font-size: 12px; color: var(--text3); }
+.uc-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 6px;
+  background: var(--green-glow);
+  border: 1px solid var(--green);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 10px; color: var(--green);
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.nav-section-label {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--text3); padding: 0 8px;
+  margin-bottom: 8px; margin-top: 16px;
+}
+
+.nav-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 10px 12px;
+  background: none; border: none; border-radius: var(--r-sm);
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  text-align: left; margin-bottom: 2px;
+  transition: all .15s;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-btn.active { background: var(--accent-glow); color: var(--accent); }
+.nav-btn i { width: 16px; font-size: 13px; }
+
+.sb-bottom {
+  margin-top: auto;
+  padding-top: 16px; border-top: 1px solid var(--border);
+}
+
+.weather-mini {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 14px;
+  text-align: center;
+}
+.wm-temp { font-family: var(--font-mono); font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+.wm-city { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.wm-icon { font-size: 32px; margin-bottom: 4px; }
+
+
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 14px;
+  flex-shrink: 0; z-index: 5; position: relative;
+}
+
+.search-container { position: relative; flex: 1; max-width: 380px; }
+.search-container i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; }
+#searchCity {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 10px 16px 10px 36px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13px; outline: none;
+  transition: border-color .2s;
+}
+#searchCity:focus { border-color: var(--accent); }
+
+.tb-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+.unit-sw {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px; overflow: hidden;
+}
+.unit-sw button {
+  background: none; border: none;
+  color: var(--text3);
+  padding: 8px 14px; font-size: 12px; font-weight: 600;
+  font-family: var(--font-mono);
+  transition: all .15s;
+}
+.unit-sw button.on { background: var(--accent); color: var(--bg); border-radius: 99px; }
+
+.icon-action {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text2); padding: 9px 16px;
+  font-size: 13px; display: flex; align-items: center; gap: 6px;
+  transition: all .15s;
+}
+.icon-action:hover { border-color: var(--accent); color: var(--accent); }
+.icon-action.listening { border-color: var(--red); color: var(--red); animation: pulse-red 1.2s ease-in-out infinite; }
+
+@keyframes pulse-red {
+  0%,100% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
+  50% { box-shadow: 0 0 0 6px rgba(248,113,113,0.15); }
+}
+
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+
+.content { flex: 1; overflow-y: auto; padding: 28px; position: relative; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+
+
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.hero-main {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 36px;
+  position: relative; overflow: hidden;
+}
+
+.hero-main::before {
+  content: '';
+  position: absolute; top: -80px; right: -80px;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-loc { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+.hero-temp {
+  font-family: var(--font-display); font-weight: 900;
+  font-size: 96px; line-height: 1;
+  letter-spacing: -5px;
+  background: linear-gradient(135deg, #fff 40%, var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin: 8px 0;
+}
+.hero-desc { font-size: 18px; color: var(--text2); margin-bottom: 4px; }
+.hero-feels { font-size: 13px; color: var(--text3); }
+.hero-icon-big { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); font-size: 110px; opacity: 0.6; }
+
+.hero-side { display: flex; flex-direction: column; gap: 16px; }
+
+.sun-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  padding: 22px;
+  flex: 1;
+}
+.sun-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); margin-bottom: 16px; }
+.sun-row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.sun-item { text-align: center; }
+.sun-item .s-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+.sun-item .s-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--amber); }
+
+.sun-arc {
+  position: relative; height: 50px; margin: 10px 0 4px;
+}
+.sun-arc svg { width: 100%; height: 100%; }
+
+.moon-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  padding: 18px 22px;
+}
+.moon-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); margin-bottom: 8px; }
+.moon-phase { font-size: 22px; }
+.moon-name { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 16px;
+  transition: border-color .2s, transform .2s;
+  position: relative; overflow: hidden;
+}
+.stat::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform .3s;
+  transform-origin: left;
+}
+.stat:hover { border-color: var(--border2); transform: translateY(-2px); }
+.stat:hover::after { transform: scaleX(1); }
+.stat-ico { font-size: 20px; margin-bottom: 10px; }
+.stat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); margin-bottom: 6px; }
+.stat-v { font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+.stat-sub { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+
+.aqi-good .stat-v { color: var(--green); }
+.aqi-moderate .stat-v { color: var(--amber); }
+.aqi-poor .stat-v { color: var(--red); }
+
+
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title {
+  font-size: 11px; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text3); font-weight: 600;
+}
+
+.hourly-row {
+  display: flex; gap: 10px;
+  overflow-x: auto; padding-bottom: 6px;
+  margin-bottom: 20px;
+}
+.hourly-row::-webkit-scrollbar { height: 3px; }
+
+.h-card {
+  flex: 0 0 82px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 8px;
+  text-align: center;
+  transition: border-color .2s, background .2s;
+  cursor: pointer;
+}
+.h-card:hover, .h-card.now { border-color: var(--accent); background: var(--accent-glow); }
+.h-time { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.h-ico { font-size: 22px; margin-bottom: 6px; }
+.h-tmp { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+.h-rain { font-size: 10px; color: var(--accent); margin-top: 4px; }
+
+
+.forecast-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.day-row {
+  display: grid;
+  grid-template-columns: 120px 40px 1fr 100px 60px;
+  align-items: center; gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.day-row:last-child { border-bottom: none; }
+.day-row:hover { background: var(--surface2); }
+.day-name { font-size: 13px; font-weight: 600; }
+.day-ico { font-size: 22px; }
+.day-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.day-bar { flex: 1; height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.day-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--amber)); }
+.day-temps { font-family: var(--font-mono); font-size: 13px; text-align: right; }
+.day-high { color: var(--text); font-weight: 700; }
+.day-low { color: var(--text3); font-size: 11px; margin-top: 2px; }
+.day-desc { font-size: 11px; color: var(--text3); text-align: center; }
+
+
+.clock-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 20px;
+  display: flex; gap: 0;
+  overflow-x: auto; margin-bottom: 20px;
+}
+.city-clock {
+  flex: 0 0 auto; min-width: 120px;
+  padding: 0 20px;
+  border-right: 1px solid var(--border);
+  text-align: center;
+}
+.city-clock:last-child { border-right: none; }
+.cc-city { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); margin-bottom: 4px; }
+.cc-time { font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+.cc-date { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.chart-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px;
+}
+.chart-box.full { grid-column: 1 / -1; }
+.chart-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); font-weight: 600; margin-bottom: 18px; }
+
+
+.farmer-hero {
+  background: linear-gradient(135deg, rgba(74,222,128,0.08), rgba(16,185,129,0.04));
+  border: 1px solid rgba(74,222,128,0.2);
+  border-radius: 20px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px; align-items: center;
+}
+.farmer-status-good { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: var(--green); }
+.farmer-status-warn { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: var(--amber); }
+.farmer-status-bad { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: var(--red); }
+.farmer-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+.alert-card {
+  border-radius: var(--r);
+  padding: 20px;
+  margin-bottom: 12px;
+  display: flex; gap: 16px; align-items: flex-start;
+  border-left: 3px solid;
+}
+.alert-card.success { background: var(--green-glow); border-left-color: var(--green); }
+.alert-card.warn { background: var(--amber-glow); border-left-color: var(--amber); }
+.alert-card.danger { background: var(--red-glow); border-left-color: var(--red); }
+.alert-ico { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+.alert-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.alert-msg { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+
+.farmer-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px; margin-bottom: 20px;
+}
+.fm-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+}
+.fm-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); margin-bottom: 8px; }
+.fm-val { font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.fm-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+
+.prog-bar { background: var(--border); border-radius: 99px; height: 6px; margin-top: 10px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--green), var(--accent)); }
+
+
+.prec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.prec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px;
+}
+.prec-head { font-size: 15px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.prec-list { list-style: none; }
+.prec-list li {
+  font-size: 12px; color: var(--text2);
+  padding: 9px 0; line-height: 1.6;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.prec-list li:last-child { border-bottom: none; }
+.prec-list li::before { content: '▸'; color: var(--accent); flex-shrink: 0; font-size: 10px; margin-top: 3px; }
+
+
+.filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.filter-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text2); padding: 8px 16px;
+  font-size: 12px; font-weight: 600;
+  transition: all .15s;
+}
+.filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+.filter-btn.on { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+.places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.place-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  transition: border-color .2s, transform .2s;
+}
+.place-card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.pc-type { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 6px; font-weight: 600; }
+.pc-name { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.pc-addr { font-size: 12px; color: var(--text3); line-height: 1.5; margin-bottom: 10px; }
+.pc-meta { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--text3); flex-wrap: wrap; }
+.pc-dist { color: var(--amber); font-weight: 600; }
+.pc-link { margin-top: 12px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--accent); font-weight: 600; }
+.pc-link:hover { text-decoration: underline; }
+
+.places-empty { grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text3); }
+
+
+.chat-fab {
+  position: fixed; bottom: 28px; right: 28px;
+  width: 54px; height: 54px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  border: none; color: var(--bg);
+  font-size: 21px; z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .2s, box-shadow .2s;
+  box-shadow: 0 4px 20px rgba(56,189,248,0.3);
+}
+.chat-fab:hover { transform: scale(1.08); box-shadow: 0 6px 28px rgba(56,189,248,0.45); }
+
+.chat-panel {
+  position: fixed; bottom: 94px; right: 28px;
+  width: 360px; height: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  display: none; flex-direction: column;
+  z-index: 499;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+.chat-panel.open { display: flex; }
+
+.chat-head {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.chat-head-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.chat-head-info { flex: 1; }
+.chat-head-name { font-size: 13px; font-weight: 700; }
+.chat-head-status { font-size: 11px; color: var(--green); display: flex; align-items: center; gap: 4px; }
+.chat-close { background: none; border: none; color: var(--text3); font-size: 16px; }
+.chat-close:hover { color: var(--text); }
+
+.chat-messages {
+  flex: 1; overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.chat-messages::-webkit-scrollbar { width: 3px; }
+
+.msg { padding: 10px 14px; border-radius: 12px; max-width: 85%; font-size: 13px; line-height: 1.6; }
+.msg.user { background: linear-gradient(135deg, var(--accent), var(--violet)); color: var(--bg); align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+.msg.bot { background: var(--surface2); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.thinking { opacity: 0.6; font-style: italic; }
+
+.chat-input-row {
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; gap: 8px; align-items: flex-end;
+}
+.chat-input-row textarea {
+  flex: 1; background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font-display); font-size: 13px;
+  outline: none; resize: none; max-height: 100px; overflow-y: auto;
+  transition: border-color .2s;
+  line-height: 1.4;
+}
+.chat-input-row textarea:focus { border-color: var(--accent); }
+.chat-send-btn {
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  border: none; border-radius: 10px;
+  color: var(--bg); width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+  transition: opacity .2s;
+}
+.chat-send-btn:hover { opacity: 0.88; }
+.chat-send-btn:disabled { opacity: 0.5; }
+
+.chat-suggestions {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 0 16px 12px;
+}
+.chat-sug {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 5px 12px; font-size: 11px;
+  color: var(--text2); cursor: pointer;
+  transition: all .15s;
+}
+.chat-sug:hover { border-color: var(--accent); color: var(--accent); }
+
+
+#toastContainer {
+  position: fixed; top: 80px; right: 28px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 9999; pointer-events: none;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 12px 18px;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 8px;
+  animation: slideIn .3s ease-out;
+  pointer-events: auto;
+  max-width: 320px;
+}
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+.toast.info { border-color: var(--accent); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideOut { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.setting-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px;
+}
+.setting-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 16px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle {
+  width: 38px; height: 20px;
+  background: var(--border2); border: none;
+  border-radius: 99px; cursor: pointer;
+  position: relative; transition: background .2s;
+  flex-shrink: 0;
+}
+.toggle::after {
+  content: ''; position: absolute;
+  top: 3px; left: 3px;
+  width: 14px; height: 14px;
+  background: var(--text2); border-radius: 50%;
+  transition: transform .2s, background .2s;
+}
+.toggle.on { background: var(--accent); }
+.toggle.on::after { transform: translateX(18px); background: var(--bg); }
+
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-side { flex-direction: row; }
+  .hero-icon-big { display: none; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 800px) {
+  .sidebar { width: 64px; padding: 16px 8px; }
+  .sidebar .app-logo span,
+  .sidebar .user-card,
+  .sidebar .nav-section-label,
+  .sidebar .nav-btn span,
+  .sidebar .sb-bottom { display: none; }
+  .sidebar .nav-btn { justify-content: center; }
+  .content { padding: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .chart-grid { grid-template-columns: 1fr; }
+  .farmer-metrics { grid-template-columns: repeat(2, 1fr); }
+  .chat-panel { width: calc(100vw - 40px); }
+}
+</style>
+</head>
+<body>
+
+
+<canvas id="weatherCanvas"></canvas>
+
+
+<div id="toastContainer"></div>
+
+
+<div id="onboarding">
+  <div class="ob-wrap">
+    <div class="ob-logo">⚡ WeatherPro</div>
+    <p class="ob-tagline">Your intelligent weather companion — personalized, real-time, powerful.</p>
+
+    <form id="obForm" novalidate>
+      <div class="form-row">
+        <div class="fg">
+          <label>First Name</label>
+          <input type="text" id="ob_name" placeholder="Arjun" autocomplete="given-name">
+          <div class="ferr" id="e_name">Enter your name (min. 2 chars)</div>
+        </div>
+        <div class="fg">
+          <label>Email</label>
+          <input type="email" id="ob_email" placeholder="you@email.com" autocomplete="email">
+          <div class="ferr" id="e_email">Enter a valid email</div>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>Your City / Location</label>
+        <div class="loc-row">
+          <input type="text" id="ob_city" placeholder="Search your city..." autocomplete="off">
+          <button type="button" class="loc-detect-btn" id="detectBtn">
+            <i class="fas fa-location-crosshairs"></i> Auto-detect
+          </button>
+        </div>
+        <div class="ferr" id="e_city">Please enter your city</div>
+      </div>
+
+      <div class="fg">
+        <label>Your Occupation</label>
+        <div class="occ-grid">
+          <label class="occ-opt" id="occ_farmer"><input type="radio" name="occ" value="farmer"><div class="occ-emoji">🌾</div><div class="occ-name">Farmer</div></label>
+          <label class="occ-opt" id="occ_urban"><input type="radio" name="occ" value="urban"><div class="occ-emoji">🏙️</div><div class="occ-name">Urban</div></label>
+          <label class="occ-opt" id="occ_student"><input type="radio" name="occ" value="student"><div class="occ-emoji">📚</div><div class="occ-name">Student</div></label>
+          <label class="occ-opt" id="occ_other"><input type="radio" name="occ" value="other"><div class="occ-emoji">💼</div><div class="occ-name">Other</div></label>
+        </div>
+        <div class="ferr" id="e_occ">Please select an occupation</div>
+      </div>
+
+      <button type="submit" class="ob-submit">Launch WeatherPro →</button>
+    </form>
+  </div>
+</div>
+
+
+<div id="app">
+<div class="layout">
+
+ 
+  <aside class="sidebar">
+    <div class="app-logo"><i class="fas fa-cloud-bolt"></i><span>WeatherPro</span></div>
+    <div class="user-card">
+      <div class="uc-name" id="ucName">User</div>
+      <div class="uc-city" id="ucCity">City</div>
+      <div class="uc-badge" id="ucBadge" style="display:none">🌾 Farmer Mode</div>
+    </div>
+
+    <div class="nav-section-label">Main</div>
+    <button class="nav-btn active" data-page="dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></button>
+    <button class="nav-btn" data-page="analytics"><i class="fas fa-chart-mixed"></i><span>Analytics</span></button>
+    <button class="nav-btn" data-page="forecast"><i class="fas fa-calendar-week"></i><span>7-Day Forecast</span></button>
+
+    <div class="nav-section-label">Tools</div>
+    <button class="nav-btn" data-page="farmer" id="farmerNavBtn"><i class="fas fa-seedling"></i><span>Farmer Guide</span></button>
+    <button class="nav-btn" data-page="precautions"><i class="fas fa-shield-halved"></i><span>Precautions</span></button>
+    <button class="nav-btn" data-page="places"><i class="fas fa-map-pin"></i><span>Nearby Places</span></button>
+    <button class="nav-btn" data-page="settings"><i class="fas fa-sliders"></i><span>Settings</span></button>
+
+    <div class="sb-bottom">
+      <div class="weather-mini" id="miniWidget">
+        <div class="wm-icon" id="miniIcon">—</div>
+        <div class="wm-temp" id="miniTemp">--</div>
+        <div class="wm-city" id="miniCity">—</div>
+      </div>
+    </div>
+  </aside>
+
+  
+  <main class="main">
+    
+    <div class="topbar">
+      <div class="search-container">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" id="searchCity" placeholder="Search city, country...">
+      </div>
+      <div class="tb-right">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);">
+          <div class="live-dot"></div> Live
+        </div>
+        <div class="unit-sw">
+          <button id="btnC" class="on" onclick="setUnit('C')">°C</button>
+          <button id="btnF" onclick="setUnit('F')">°F</button>
+        </div>
+        <button class="icon-action" id="voiceBtn">
+          <i class="fas fa-microphone"></i>
+          <span id="voiceLabel">Voice</span>
+        </button>
+        <button class="icon-action" id="refreshBtn" title="Refresh">
+          <i class="fas fa-rotate-right"></i>
+        </button>
+      </div>
+    </div>
+
+    
+    <div class="content">
+
+     
+      <div class="page active" id="page-dashboard">
+        <div class="hero">
+          <div class="hero-main">
+            <div class="hero-loc" id="heroLoc">📍 Loading...</div>
+            <div class="hero-temp" id="heroTemp">--</div>
+            <div class="hero-desc" id="heroDesc">Loading weather data...</div>
+            <div class="hero-feels" id="heroFeels">Feels like: --</div>
+            <div class="hero-icon-big" id="heroIcon">⏳</div>
+          </div>
+          <div class="hero-side">
+            <div class="sun-card">
+              <div class="sun-title">☀️ Sunrise &amp; Sunset</div>
+              <div class="sun-row">
+                <div class="sun-item"><div class="s-label">Sunrise</div><div class="s-val" id="sunRise">--:--</div></div>
+                <div class="sun-item"><div class="s-label">Sunset</div><div class="s-val" id="sunSet">--:--</div></div>
+                <div class="sun-item"><div class="s-label">Day Length</div><div class="s-val" id="dayLen" style="color:var(--accent)">--h</div></div>
+              </div>
+              <div class="sun-arc" id="sunArcWrap">
+                <svg viewBox="0 0 200 60" id="sunArcSvg">
+                  <path d="M 10 55 Q 100 -10 190 55" fill="none" stroke="#2a2f3d" stroke-width="2"/>
+                  <path id="sunArcFill" d="M 10 55 Q 100 -10 190 55" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="0 1000"/>
+                  <circle id="sunDot" cx="10" cy="55" r="5" fill="#fbbf24"/>
+                </svg>
+              </div>
+            </div>
+            <div class="moon-card">
+              <div class="moon-title">🌙 Moon Phase</div>
+              <div class="moon-phase" id="moonPhase">🌑</div>
+              <div class="moon-name" id="moonName">New Moon</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-ico">💧</div><div class="stat-lbl">Humidity</div><div class="stat-v" id="sHum">--%</div><div class="stat-sub">Relative humidity</div></div>
+          <div class="stat"><div class="stat-ico">💨</div><div class="stat-lbl">Wind Speed</div><div class="stat-v" id="sWind">--</div><div class="stat-sub" id="sWindDir">-- direction</div></div>
+          <div class="stat"><div class="stat-ico">🌡️</div><div class="stat-lbl">Pressure</div><div class="stat-v" id="sPress">--</div><div class="stat-sub">hPa</div></div>
+          <div class="stat"><div class="stat-ico">👁️</div><div class="stat-lbl">Visibility</div><div class="stat-v" id="sVis">-- km</div><div class="stat-sub">Clear range</div></div>
+          <div class="stat" id="aqiStat"><div class="stat-ico">🌫️</div><div class="stat-lbl">Air Quality</div><div class="stat-v" id="sAQI">--</div><div class="stat-sub" id="sAQISub">--</div></div>
+          <div class="stat"><div class="stat-ico">☁️</div><div class="stat-lbl">Cloud Cover</div><div class="stat-v" id="sCloud">--%</div><div class="stat-sub">Overcast</div></div>
+        </div>
+
+        <div class="section-head"><div class="section-title">Hourly Forecast (24h)</div></div>
+        <div class="hourly-row" id="hourlyRow"></div>
+
+        <div class="section-head" style="margin-top:8px;"><div class="section-title">🌍 World Clock</div></div>
+        <div class="clock-strip" id="worldClock"></div>
+      </div>
+
+
+      <div class="page" id="page-analytics">
+        <div class="section-head" style="margin-bottom:20px;">
+          <div class="section-title" style="font-size:14px;letter-spacing:0">Analytics &amp; Trends</div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-box full"><div class="chart-title">Temperature Trend (48h)</div><canvas id="cTemp" height="80"></canvas></div>
+          <div class="chart-box"><div class="chart-title">Humidity vs Pressure</div><canvas id="cHumPres" height="160"></canvas></div>
+          <div class="chart-box"><div class="chart-title">Wind Speed Analysis</div><canvas id="cWind" height="160"></canvas></div>
+          <div class="chart-box full"><div class="chart-title">Precipitation Probability (7-day)</div><canvas id="cPrecip" height="80"></canvas></div>
+        </div>
+      </div>
+
+      
+      <div class="page" id="page-forecast">
+        <div class="section-head" style="margin-bottom:20px;"><div class="section-title" style="font-size:14px;letter-spacing:0">7-Day Weather Forecast</div></div>
+        <div class="forecast-card" id="forecastCards"></div>
+      </div>
+
+      
+      <div class="page" id="page-farmer">
+        <div class="farmer-hero">
+          <div>
+            <div id="farmerStatus" class="farmer-status-good">Conditions: Good</div>
+            <div class="farmer-sub" id="farmerSubStatus">Loading agricultural assessment...</div>
+          </div>
+          <div style="font-size:56px" id="farmerBigIcon">🌾</div>
+        </div>
+        <div id="farmerAlerts"></div>
+        <div class="farmer-metrics" id="farmerMetrics"></div>
+        <div class="chart-box" style="margin-top:4px;"><div class="chart-title">Estimated Weekly Rainfall (mm)</div><canvas id="cRain" height="100"></canvas></div>
+      </div>
+
+      
+      <div class="page" id="page-precautions">
+        <div class="section-head" style="margin-bottom:20px;"><div class="section-title" style="font-size:14px;letter-spacing:0">Weather Safety Guide</div></div>
+        <div class="prec-grid" id="precGrid"></div>
+      </div>
+
+      
+      <div class="page" id="page-places">
+        <div class="section-head" style="margin-bottom:16px;"><div class="section-title" style="font-size:14px;letter-spacing:0">Nearby Places</div></div>
+        <div class="filter-row" id="placeFilters">
+          <button class="filter-btn on" data-type="restaurant" onclick="switchPlaceType(this,'restaurant')">🍽️ Restaurants</button>
+          <button class="filter-btn" data-type="cafe" onclick="switchPlaceType(this,'cafe')">☕ Cafes</button>
+          <button class="filter-btn" data-type="park" onclick="switchPlaceType(this,'park')">🌳 Parks</button>
+          <button class="filter-btn" data-type="shopping_mall" onclick="switchPlaceType(this,'shopping_mall')">🛍️ Malls</button>
+          <button class="filter-btn" data-type="tourist_attraction" onclick="switchPlaceType(this,'tourist_attraction')">🏛️ Attractions</button>
+          <button class="filter-btn" data-type="hospital" onclick="switchPlaceType(this,'hospital')">🏥 Hospitals</button>
+          <button class="filter-btn" data-type="pharmacy" onclick="switchPlaceType(this,'pharmacy')">💊 Pharmacy</button>
+        </div>
+        <div class="places-grid" id="placesGrid"><div class="places-empty">📍 Loading nearby places...</div></div>
+      </div>
+
+    
+      <div class="page" id="page-settings">
+        <div class="section-head" style="margin-bottom:20px;"><div class="section-title" style="font-size:14px;letter-spacing:0">Settings &amp; Preferences</div></div>
+        <div class="settings-grid">
+          <div class="setting-card">
+            <h3>Temperature Unit</h3>
+            <div class="toggle-row">Celsius (°C) <button class="toggle on" id="togC" onclick="setUnit('C')"></button></div>
+            <div class="toggle-row">Fahrenheit (°F) <button class="toggle" id="togF" onclick="setUnit('F')"></button></div>
+          </div>
+          <div class="setting-card">
+            <h3>Notifications</h3>
+            <div class="toggle-row">Weather Alerts <button class="toggle on" id="togAlerts"></button></div>
+            <div class="toggle-row">Daily Briefing <button class="toggle" id="togBriefing"></button></div>
+            <div class="toggle-row">Farmer Alerts <button class="toggle on" id="togFarmerAlerts"></button></div>
+          </div>
+          <div class="setting-card">
+            <h3>Display</h3>
+            <div class="toggle-row">Animated Background <button class="toggle on" id="togBg"></button></div>
+            <div class="toggle-row">World Clock <button class="toggle on" id="togClock"></button></div>
+          </div>
+          <div class="setting-card">
+            <h3>Data</h3>
+            <div class="toggle-row">Auto-refresh (10 min) <button class="toggle on"></button></div>
+            <div style="margin-top:14px;">
+              <button onclick="clearCache()" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);padding:11px;font-size:13px;transition:border-color .2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+                <i class="fas fa-trash-can"></i> Clear Cache
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</div>
+
+
+<button class="chat-fab" id="chatFab"><i class="fas fa-comments"></i></button>
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-head">
+    <div class="chat-head-avatar">🤖</div>
+    <div class="chat-head-info">
+      <div class="chat-head-name">Weather AI</div>
+      <div class="chat-head-status"><div class="live-dot"></div> Powered by Claude</div>
+    </div>
+    <button class="chat-close" onclick="document.getElementById('chatPanel').classList.remove('open')"><i class="fas fa-xmark"></i></button>
+  </div>
+  <div class="chat-messages" id="chatMsgs"></div>
+  <div class="chat-suggestions" id="chatSugs">
+    <button class="chat-sug" onclick="sendSug(this)">Today's forecast</button>
+    <button class="chat-sug" onclick="sendSug(this)">Farming tips today</button>
+    <button class="chat-sug" onclick="sendSug(this)">Is it good to travel?</button>
+    <button class="chat-sug" onclick="sendSug(this)">Air quality advice</button>
+  </div>
+  <div class="chat-input-row">
+    <textarea id="chatInput" placeholder="Ask anything about weather..." rows="1"></textarea>
+    <button class="chat-send-btn" id="chatSendBtn"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<script>
+
+const OWM_KEY = '70c46b0b0d6ff9ce6efdc9811078e5b7';
+const OWM = 'https://api.openweathermap.org/data/2.5';
+const GEO = 'https://api.openweathermap.org/geo/1.0';
+
+
+let profile = {};
+let lat = null, lon = null;
+let wx = null, fcst = null, aqData = null;
+let unit = 'C';
+let charts = {};
+let placeType = 'restaurant';
+let voiceActive = false;
+let recognition = null;
+let chatHistory = [];
+let clockInterval = null;
+let bgAnimFrame = null;
+let animBg = true;
+
+
+const canvas = document.getElementById('weatherCanvas');
+const ctx2d = canvas.getContext('2d');
+let particles = [];
+let bgMode = 'clear'; 
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles(mode) {
+  particles = [];
+  bgMode = mode;
+  const count = mode === 'rain' ? 120 : mode === 'snow' ? 80 : mode === 'clouds' ? 30 : 50;
+  for (let i = 0; i < count; i++) {
+    particles.push(createParticle(mode));
+  }
+}
+
+function createParticle(mode, reset = false) {
+  const x = reset ? Math.random() * canvas.width : Math.random() * canvas.width;
+  const y = reset ? -10 : Math.random() * canvas.height;
+  if (mode === 'rain') return { x, y, speed: 8 + Math.random() * 6, len: 15 + Math.random() * 10, opacity: 0.3 + Math.random() * 0.4 };
+  if (mode === 'snow') return { x, y, speed: 0.5 + Math.random() * 1.5, r: 2 + Math.random() * 4, drift: (Math.random() - 0.5) * 0.5, opacity: 0.4 + Math.random() * 0.5 };
+  if (mode === 'clouds') return { x, y: Math.random() * canvas.height * 0.6, r: 40 + Math.random() * 80, speed: 0.1 + Math.random() * 0.3, opacity: 0.04 + Math.random() * 0.06 };
+  // stars for clear
+  return { x, y, r: 0.5 + Math.random() * 1.5, opacity: 0.1 + Math.random() * 0.5, pulse: Math.random() * Math.PI * 2 };
+}
+
+function drawBg(ts) {
+  if (!animBg) { bgAnimFrame = requestAnimationFrame(drawBg); return; }
+  ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach((p, i) => {
+    ctx2d.save();
+    if (bgMode === 'rain') {
+      ctx2d.strokeStyle = `rgba(147,197,253,${p.opacity})`;
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(p.x, p.y);
+      ctx2d.lineTo(p.x - 1, p.y + p.len);
+      ctx2d.stroke();
+      p.y += p.speed;
+      if (p.y > canvas.height) { particles[i] = createParticle('rain', true); }
+    } else if (bgMode === 'snow') {
+      ctx2d.fillStyle = `rgba(255,255,255,${p.opacity})`;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fill();
+      p.y += p.speed; p.x += p.drift;
+      if (p.y > canvas.height) { particles[i] = createParticle('snow', true); }
+    } else if (bgMode === 'clouds') {
+      ctx2d.fillStyle = `rgba(148,163,184,${p.opacity})`;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fill();
+      p.x += p.speed;
+      if (p.x > canvas.width + p.r) { p.x = -p.r; }
+    } else {
+      const pulse = Math.sin(ts * 0.001 + p.pulse) * 0.3 + 0.7;
+      ctx2d.fillStyle = `rgba(147,197,253,${p.opacity * pulse})`;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+    ctx2d.restore();
+  });
+  bgAnimFrame = requestAnimationFrame(drawBg);
+}
+
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+initParticles('clear');
+bgAnimFrame = requestAnimationFrame(drawBg);
+
+function setBgMode(weatherMain) {
+  const m = weatherMain.toLowerCase();
+  let mode = 'clear';
+  if (m.includes('rain') || m.includes('drizzle')) mode = 'rain';
+  else if (m.includes('snow')) mode = 'snow';
+  else if (m.includes('cloud') || m.includes('mist') || m.includes('fog')) mode = 'clouds';
+  else if (m.includes('thunder')) mode = 'rain';
+  initParticles(mode);
+}
+
+
+document.querySelectorAll('.occ-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.occ-opt').forEach(o => o.classList.remove('sel'));
+    opt.classList.add('sel');
+    opt.querySelector('input').checked = true;
+  });
+});
+
+document.getElementById('detectBtn').addEventListener('click', () => {
+  const btn = document.getElementById('detectBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting...';
+  if (!navigator.geolocation) { toast('Geolocation not supported', 'error'); return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    lat = pos.coords.latitude; lon = pos.coords.longitude;
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+      const d = await r.json();
+      const city = d.address.city || d.address.town || d.address.village || d.address.county || '';
+      document.getElementById('ob_city').value = city;
+      toast('Location detected: ' + city, 'success');
+    } catch { toast('Could not resolve city name', 'error'); }
+    btn.innerHTML = '<i class="fas fa-location-crosshairs"></i> Auto-detect';
+  }, () => { toast('Permission denied. Enter city manually.', 'error'); btn.innerHTML = '<i class="fas fa-location-crosshairs"></i> Auto-detect'; });
+});
+
+document.getElementById('obForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  let ok = true;
+  const name = document.getElementById('ob_name').value.trim();
+  const email = document.getElementById('ob_email').value.trim();
+  const city = document.getElementById('ob_city').value.trim();
+  const occ = document.querySelector('input[name="occ"]:checked')?.value;
+
+  
+  setFE('ob_name','e_name', !name || name.length < 2, 'Enter your name (min. 2 chars)'); if (!name||name.length<2) ok=false;
+ 
+  setFE('ob_email','e_email', !(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)), 'Enter a valid email address'); if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ok=false;
+  
+  setFE('ob_city','e_city', !city, 'Please enter your city'); if (!city) ok=false;
+
+  document.getElementById('e_occ').classList.toggle('show', !occ); if (!occ) ok=false;
+
+  if (!ok) return;
+
+  profile = { name, email, city, occ };
+  document.getElementById('ucName').textContent = name;
+  document.getElementById('ucCity').textContent = city;
+  if (occ === 'farmer') {
+    document.getElementById('ucBadge').style.display = 'inline-flex';
+    document.getElementById('farmerNavBtn').style.display = 'flex';
+  } else {
+    document.getElementById('farmerNavBtn').style.display = 'none';
+  }
+
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  await bootWeather(city);
+});
+
+function setFE(inputId, errId, isErr, msg) {
+  document.getElementById(inputId).classList.toggle('err', isErr);
+  const el = document.getElementById(errId);
+  if (isErr) { el.textContent = msg; el.classList.add('show'); }
+  else { el.classList.remove('show'); }
+}
+
+
+async function bootWeather(city) {
+  if (!lat || !lon) {
+    try {
+      const r = await fetch(`${GEO}/direct?q=${encodeURIComponent(city)}&limit=1&appid=${OWM_KEY}`);
+      const d = await r.json();
+      if (!d.length) { toast('City not found', 'error'); return; }
+      lat = d[0].lat; lon = d[0].lon;
+    } catch { toast('Could not geocode city', 'error'); return; }
+  }
+  await fetchAll(lat, lon, city);
+  loadPlaces(lat, lon, placeType);
+  startWorldClock();
+  setupAutoRefresh();
+}
+
+async function fetchAll(lt, ln, label) {
+  try {
+    const [wRes, fRes, aqRes] = await Promise.all([
+      fetch(`${OWM}/weather?lat=${lt}&lon=${ln}&appid=${OWM_KEY}&units=metric`),
+      fetch(`${OWM}/forecast?lat=${lt}&lon=${ln}&appid=${OWM_KEY}&units=metric`),
+      fetch(`${OWM}/air_pollution?lat=${lt}&lon=${ln}&appid=${OWM_KEY}`)
+    ]);
+    wx = await wRes.json();
+    fcst = await fRes.json();
+    aqData = await aqRes.json();
+
+    renderDashboard(label);
+    renderAnalytics();
+    render7Day();
+    renderFarmer();
+    renderPrecautions();
+    setBgMode(wx.weather[0].main);
+    updateMiniWidget();
+    updateSunArc();
+    updateMoon();
+  } catch(err) {
+    console.error(err);
+    toast('Failed to load weather data', 'error');
+  }
+}
+
+
+function T(c) { return unit === 'F' ? Math.round(c * 9/5 + 32) : Math.round(c); }
+function Tstr(c) { return `${T(c)}°${unit}`; }
+function windDir(deg) {
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+function renderDashboard(label) {
+  const w = wx;
+  document.getElementById('heroLoc').textContent = `📍 ${label || w.name}, ${w.sys?.country || ''}`;
+  document.getElementById('heroTemp').textContent = Tstr(w.main.temp);
+  document.getElementById('heroDesc').textContent = capitalize(w.weather[0].description);
+  document.getElementById('heroFeels').textContent = `Feels like ${Tstr(w.main.feels_like)} · High ${Tstr(w.main.temp_max)} · Low ${Tstr(w.main.temp_min)}`;
+  document.getElementById('heroIcon').textContent = wxEmoji(w.weather[0].main);
+
+  document.getElementById('sHum').textContent = w.main.humidity + '%';
+  const ws = (w.wind.speed * 3.6).toFixed(1);
+  document.getElementById('sWind').textContent = ws + ' km/h';
+  document.getElementById('sWindDir').textContent = windDir(w.wind.deg || 0) + ' direction';
+  document.getElementById('sPress').textContent = w.main.pressure;
+  document.getElementById('sVis').textContent = ((w.visibility || 10000) / 1000).toFixed(1) + ' km';
+  document.getElementById('sCloud').textContent = (w.clouds?.all ?? '--') + '%';
+
+ 
+  const aqi = aqData?.list?.[0]?.main?.aqi;
+  const aqiNames = ['—','Good','Fair','Moderate','Poor','Very Poor'];
+  const aqiColors = ['','good','good','moderate','poor','poor'];
+  document.getElementById('sAQI').textContent = aqiNames[aqi] || '—';
+  document.getElementById('sAQISub').textContent = aqi ? `AQI Level ${aqi}` : '—';
+  document.getElementById('aqiStat').className = 'stat aqi-' + (aqiColors[aqi] || 'good');
+
+  
+  const sr = new Date(w.sys.sunrise * 1000);
+  const ss = new Date(w.sys.sunset * 1000);
+  const fmt = d => d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  document.getElementById('sunRise').textContent = fmt(sr);
+  document.getElementById('sunSet').textContent = fmt(ss);
+  const diffMs = w.sys.sunset - w.sys.sunrise;
+  const hours = Math.floor(diffMs / 3600);
+  const mins = Math.floor((diffMs % 3600) / 60);
+  document.getElementById('dayLen').textContent = `${hours}h ${mins}m`;
+
+
+  const row = document.getElementById('hourlyRow');
+  row.innerHTML = '';
+  const now = Date.now() / 1000;
+  fcst.list.slice(0, 16).forEach((item, i) => {
+    const d = new Date(item.dt * 1000);
+    const hr = d.getHours().toString().padStart(2, '0') + ':00';
+    const isNow = i === 0;
+    const rain = item.pop ? (item.pop * 100).toFixed(0) + '%' : '';
+    const div = document.createElement('div');
+    div.className = 'h-card' + (isNow ? ' now' : '');
+    div.innerHTML = `<div class="h-time">${isNow ? 'Now' : hr}</div><div class="h-ico">${wxEmoji(item.weather[0].main)}</div><div class="h-tmp">${Tstr(item.main.temp)}</div>${rain ? `<div class="h-rain">🌧 ${rain}</div>` : ''}`;
+    row.appendChild(div);
+  });
+}
+
+function updateMiniWidget() {
+  if (!wx) return;
+  document.getElementById('miniIcon').textContent = wxEmoji(wx.weather[0].main);
+  document.getElementById('miniTemp').textContent = Tstr(wx.main.temp);
+  document.getElementById('miniCity').textContent = profile.city || wx.name;
+}
+
+function updateSunArc() {
+  if (!wx) return;
+  const now = Date.now() / 1000;
+  const sr = wx.sys.sunrise, ss = wx.sys.sunset;
+  const progress = Math.max(0, Math.min(1, (now - sr) / (ss - sr)));
+  const pathLen = 220;
+  const dash = progress * pathLen;
+  const sunFill = document.getElementById('sunArcFill');
+  sunFill.setAttribute('stroke-dasharray', `${dash} ${pathLen}`);
+  // Move sun dot along arc
+  const angle = Math.PI - progress * Math.PI;
+  const cx = 100 + 90 * Math.cos(angle);
+  const cy = 55 - 55 * Math.sin(angle);
+  document.getElementById('sunDot').setAttribute('cx', cx);
+  document.getElementById('sunDot').setAttribute('cy', cy);
+}
+
+function updateMoon() {
+  const phases = ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'];
+  const names = ['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Last Quarter','Waning Crescent'];
+  const lunarCycle = 29.53;
+  const knownNew = new Date('2024-01-11').getTime();
+  const daysSince = (Date.now() - knownNew) / 86400000;
+  const phase = Math.floor((daysSince % lunarCycle) / lunarCycle * 8);
+  document.getElementById('moonPhase').textContent = phases[phase];
+  document.getElementById('moonName').textContent = names[phase];
+}
+
+
+const cOpts = (extra = {}) => ({
+  responsive: true,
+  plugins: {
+    legend: { labels: { color: '#9ba3c0', font: { family: 'Space Mono', size: 11 } } },
+    tooltip: { backgroundColor: '#1d2235', titleColor: '#e2e6f3', bodyColor: '#9ba3c0' }
+  },
+  scales: {
+    x: { ticks: { color: '#5c6480', font: { family: 'Space Mono', size: 10 } }, grid: { color: '#252a3d' } },
+    y: { ticks: { color: '#5c6480', font: { family: 'Space Mono', size: 10 } }, grid: { color: '#252a3d' } }
+  },
+  ...extra
+});
+
+function renderAnalytics() {
+  const items = fcst.list.slice(0, 16);
+  const labels = items.map(i => { const d = new Date(i.dt * 1000); return d.getDate()+'/'+(d.getMonth()+1)+' '+d.getHours()+':00'; });
+  const temps = items.map(i => T(i.main.temp));
+  const humids = items.map(i => i.main.humidity);
+  const pressures = items.map(i => i.main.pressure);
+  const winds = items.map(i => (i.wind.speed * 3.6).toFixed(1));
+  const pops = fcst.list.slice(0, 7).map(i => Math.round((i.pop || 0) * 100));
+  const dLabels = fcst.list.slice(0, 7).map(i => { const d = new Date(i.dt * 1000); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]; });
+
+  if (charts.temp) charts.temp.destroy();
+  charts.temp = new Chart(document.getElementById('cTemp'), {
+    type: 'line',
+    data: { labels, datasets: [{ label: `Temperature (°${unit})`, data: temps, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.07)', tension: 0.4, fill: true, pointRadius: 3, pointBackgroundColor: '#38bdf8' }] },
+    options: cOpts()
+  });
+
+  if (charts.humPres) charts.humPres.destroy();
+  charts.humPres = new Chart(document.getElementById('cHumPres'), {
+    type: 'line',
+    data: { labels: labels.slice(0,8), datasets: [
+      { label: 'Humidity (%)', data: humids.slice(0,8), borderColor: '#4ade80', tension: 0.4, yAxisID: 'y' },
+      { label: 'Pressure (hPa)', data: pressures.slice(0,8), borderColor: '#a78bfa', tension: 0.4, yAxisID: 'y1' }
+    ]},
+    options: { ...cOpts(), scales: { x: { ticks:{ color:'#5c6480', font:{family:'Space Mono',size:10} }, grid:{color:'#252a3d'} }, y: { ticks:{color:'#4ade80',font:{family:'Space Mono',size:10}}, grid:{color:'#252a3d'} }, y1: { position:'right', ticks:{color:'#a78bfa',font:{family:'Space Mono',size:10}}, grid:{display:false} } } }
+  });
+
+  if (charts.wind) charts.wind.destroy();
+  charts.wind = new Chart(document.getElementById('cWind'), {
+    type: 'bar',
+    data: { labels: labels.slice(0,8), datasets: [{ label: 'Wind km/h', data: winds.slice(0,8), backgroundColor: 'rgba(251,191,36,0.4)', borderColor: '#fbbf24', borderWidth: 1 }] },
+    options: cOpts()
+  });
+
+  if (charts.precip) charts.precip.destroy();
+  charts.precip = new Chart(document.getElementById('cPrecip'), {
+    type: 'bar',
+    data: { labels: dLabels, datasets: [{ label: 'Precipitation Probability (%)', data: pops, backgroundColor: 'rgba(56,189,248,0.35)', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 4 }] },
+    options: { ...cOpts(), scales: { x: { ticks:{color:'#5c6480',font:{family:'Space Mono',size:10}},grid:{color:'#252a3d'} }, y: { max:100, ticks:{color:'#5c6480',font:{family:'Space Mono',size:10}},grid:{color:'#252a3d'} } } }
+  });
+}
+
+
+function render7Day() {
+  const container = document.getElementById('forecastCards');
+  container.innerHTML = '';
+  const dayMap = {};
+  fcst.list.forEach(item => {
+    const d = new Date(item.dt * 1000);
+    const key = d.toDateString();
+    if (!dayMap[key]) dayMap[key] = [];
+    dayMap[key].push(item);
+  });
+
+  const days = Object.keys(dayMap).slice(0, 7);
+  const globalMin = Math.min(...fcst.list.map(i => i.main.temp));
+  const globalMax = Math.max(...fcst.list.map(i => i.main.temp));
+
+  days.forEach((dayKey, idx) => {
+    const items = dayMap[dayKey];
+    const highs = items.map(i => i.main.temp);
+    const lows = items.map(i => i.main.temp_min);
+    const high = Math.max(...highs);
+    const low = Math.min(...lows);
+    const desc = items[Math.floor(items.length/2)].weather[0].main;
+    const pop = Math.round(Math.max(...items.map(i => (i.pop||0))) * 100);
+    const d = new Date(dayKey);
+    const dayName = idx === 0 ? 'Today' : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+    const barWidth = ((high - globalMin) / (globalMax - globalMin)) * 100;
+    const barLeft = ((low - globalMin) / (globalMax - globalMin)) * 100;
+
+    const row = document.createElement('div');
+    row.className = 'day-row';
+    row.innerHTML = `
+      <div class="day-name">${dayName}<div style="font-size:10px;color:var(--text3);font-weight:400;">${d.toLocaleDateString('en',{month:'short',day:'numeric'})}</div></div>
+      <div class="day-ico">${wxEmoji(desc)}</div>
+      <div class="day-bar-wrap">
+        <div class="day-bar"><div class="day-bar-fill" style="margin-left:${barLeft}%;width:${barWidth - barLeft}%;"></div></div>
+        ${pop ? `<span style="font-size:10px;color:var(--accent);white-space:nowrap">🌧 ${pop}%</span>` : ''}
+      </div>
+      <div class="day-desc">${desc}</div>
+      <div class="day-temps"><div class="day-high">${Tstr(high)}</div><div class="day-low">${Tstr(low)}</div></div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+
+function renderFarmer() {
+  const w = wx;
+  const alerts = [];
+  const wind = (w.wind.speed * 3.6).toFixed(1);
+
+  if (w.wind.speed * 3.6 > 25) alerts.push({type:'danger',icon:'💨',title:'High Wind Warning',msg:`Wind at ${wind} km/h — avoid pesticide spraying. Secure crop nets, greenhouses, and livestock shelters.`});
+  if (w.main.temp > 40) alerts.push({type:'danger',icon:'🌡️',title:'Extreme Heat Wave',msg:`Temperature ${Tstr(w.main.temp)} — irrigate early morning/evening. Provide shade for livestock. Watch for heat stress in crops.`});
+  if (w.main.temp < 2) alerts.push({type:'danger',icon:'❄️',title:'Frost Risk',msg:`Near-freezing temperature. Cover sensitive crops with frost cloth. Move potted plants indoors immediately.`});
+  if (w.main.humidity > 85) alerts.push({type:'warn',icon:'🍄',title:'High Disease Risk',msg:`Humidity at ${w.main.humidity}% — ideal conditions for fungal diseases (blight, mildew). Apply preventive fungicide.`});
+  if (w.rain?.['1h'] > 5) alerts.push({type:'warn',icon:'🌧️',title:'Heavy Rainfall',msg:`${w.rain['1h']}mm/hr rainfall detected. Halt irrigation, inspect drainage channels. Risk of soil erosion.`});
+  if (w.main.humidity < 30) alerts.push({type:'warn',icon:'🏜️',title:'Low Humidity Alert',msg:`Very dry conditions. Increase irrigation frequency. Protect crops from moisture stress.`});
+  if (!alerts.length) alerts.push({type:'success',icon:'✅',title:'Favorable Conditions',msg:'Current weather conditions are suitable for normal farming operations. Optimal planting and maintenance window.'});
+
+  
+  const badCount = alerts.filter(a => a.type === 'danger').length;
+  const warnCount = alerts.filter(a => a.type === 'warn').length;
+  const statusEl = document.getElementById('farmerStatus');
+  if (badCount) { statusEl.className = 'farmer-status-bad'; statusEl.textContent = 'Conditions: Severe'; document.getElementById('farmerBigIcon').textContent = '⚠️'; }
+  else if (warnCount) { statusEl.className = 'farmer-status-warn'; statusEl.textContent = 'Conditions: Caution'; document.getElementById('farmerBigIcon').textContent = '🌾'; }
+  else { statusEl.className = 'farmer-status-good'; statusEl.textContent = 'Conditions: Favorable'; document.getElementById('farmerBigIcon').textContent = '🌻'; }
+  document.getElementById('farmerSubStatus').textContent = `${alerts.length} alert${alerts.length !== 1 ? 's' : ''} · Updated ${new Date().toLocaleTimeString()}`;
+
+  const alertZone = document.getElementById('farmerAlerts');
+  alertZone.innerHTML = alerts.map(a => `<div class="alert-card ${a.type}"><div class="alert-ico">${a.icon}</div><div><div class="alert-title">${a.title}</div><div class="alert-msg">${a.msg}</div></div></div>`).join('');
+
+  
+  const soilMoist = Math.min(100, Math.round(w.main.humidity * 1.1));
+  const plantOk = w.main.humidity > 45 && w.main.temp > 12 && w.main.temp < 38 && w.wind.speed * 3.6 < 30;
+  const diseaseRisk = w.main.humidity > 80 ? 'High' : w.main.humidity > 65 ? 'Moderate' : 'Low';
+  const sprayOk = w.wind.speed * 3.6 < 15 && !w.rain;
+  const metrics = [
+    { label: 'Soil Moisture Est.', val: soilMoist + '%', hint: soilMoist > 70 ? 'Adequate' : 'May need irrigation', prog: soilMoist },
+    { label: 'Planting Window', val: plantOk ? 'Ideal ✓' : 'Wait ⏳', hint: plantOk ? 'Conditions optimal' : 'Unfavorable conditions', prog: plantOk ? 90 : 20 },
+    { label: 'Disease Risk', val: diseaseRisk, hint: 'Fungal / bacterial', prog: diseaseRisk === 'High' ? 80 : diseaseRisk === 'Moderate' ? 50 : 20 },
+    { label: 'Spray Window', val: sprayOk ? 'Open ✓' : 'Avoid ✗', hint: sprayOk ? 'Low wind, no rain' : 'Unsuitable conditions', prog: sprayOk ? 85 : 15 }
+  ];
+
+  document.getElementById('farmerMetrics').innerHTML = metrics.map(m => `<div class="fm-card"><div class="fm-label">${m.label}</div><div class="fm-val">${m.val}</div><div class="fm-hint">${m.hint}</div><div class="prog-bar"><div class="prog-fill" style="width:${m.prog}%"></div></div></div>`).join('');
+
+  
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const rains = fcst.list.filter((_,i) => i % 4 === 0).slice(0,7).map(i => (i.rain?.['3h'] || 0).toFixed(1));
+  if (charts.rain) charts.rain.destroy();
+  charts.rain = new Chart(document.getElementById('cRain'), {
+    type: 'bar',
+    data: { labels: days, datasets: [{ label: 'Rainfall (mm)', data: rains, backgroundColor: 'rgba(56,189,248,0.4)', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 4 }] },
+    options: cOpts()
+  });
+}
+
+
+function renderPrecautions() {
+  const w = wx;
+  const plist = [];
+
+  if (w.main.temp > 35) plist.push({head:'☀️ Heat Wave (35°C+)',tips:['Avoid outdoor activity between 11am–4pm','Drink at least 3–4 litres of water daily','Wear light-colored, loose-fitting cotton','Apply SPF 50+ sunscreen every 2 hours','Never leave children or pets in parked vehicles','Check on elderly neighbors and relatives','Eat light meals — avoid heavy, hot foods']});
+  if (w.main.humidity > 70 || w.rain) plist.push({head:'🌧️ Heavy Rain / High Humidity',tips:['Carry umbrella and rain protection outdoors','Avoid driving through waterlogged roads','Check drainage systems around your home','Keep important documents in waterproof bags','Use non-slip footwear to prevent falls','Monitor local flood warnings','Avoid touching electrical appliances with wet hands']});
+  if (w.wind.speed * 3.6 > 20) plist.push({head:'💨 Strong Winds',tips:['Secure all loose outdoor furniture and items','Stay away from tall trees and old structures','Exercise extra caution while driving','Close all windows and doors tightly','Avoid outdoor sports and recreational activities','Keep clear of scaffolding and construction sites','Stay updated with local weather bulletins']});
+  if (w.main.temp < 10) plist.push({head:'❄️ Cold Weather (Below 10°C)',tips:['Dress in warm, waterproof layers','Keep extremities (hands, feet, ears) covered','Consume warm liquids regularly','Moisturize skin to prevent dryness and cracking','Watch out for ice on roads and pavements','Check on elderly and young children frequently','Keep emergency heating equipment ready']});
+  if (w.main.humidity > 80 || (w.clouds?.all > 75)) plist.push({head:'😷 Poor Air / High Pollution',tips:['Wear N95 or FFP2 mask when outdoors','Keep windows closed and use air purifiers indoors','Avoid early morning outdoor exercise','Rinse eyes with clean water if irritated','Consult a doctor for any respiratory symptoms','Increase water intake to flush toxins','Reduce time spent near busy roads']});
+  if (!plist.length) plist.push({head:'✅ Excellent Conditions',tips:['Great day for outdoor activities!','Stay hydrated even in comfortable temperatures','Apply sunscreen for extended outdoor time','Check forecast before planning long trips','Perfect for exercise, gardening, and recreation','Keep emergency contacts handy as always']});
+
+  document.getElementById('precGrid').innerHTML = plist.map(p => `
+    <div class="prec-card">
+      <div class="prec-head">${p.head}</div>
+      <ul class="prec-list">${p.tips.map(t => `<li>${t}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+
+const typeEmoji = { restaurant:'🍽️', cafe:'☕', park:'🌳', shopping_mall:'🛍️', tourist_attraction:'🏛️', hospital:'🏥', pharmacy:'💊' };
+
+async function loadPlaces(lt, ln, type) {
+  const grid = document.getElementById('placesGrid');
+  grid.innerHTML = '<div class="places-empty"><i class="fas fa-circle-notch fa-spin"></i> Finding nearby places...</div>';
+
+  try {
+    const tagMap = {
+      restaurant: 'amenity=restaurant',
+      cafe: 'amenity=cafe',
+      park: 'leisure=park',
+      shopping_mall: 'shop=mall',
+      tourist_attraction: 'tourism=attraction',
+      hospital: 'amenity=hospital',
+      pharmacy: 'amenity=pharmacy'
+    };
+    const tag = (tagMap[type] || 'amenity=restaurant').split('=');
+    const radius = 3000;
+    const query = `[out:json][timeout:20];(node["${tag[0]}"="${tag[1]}"](around:${radius},${lt},${ln});way["${tag[0]}"="${tag[1]}"](around:${radius},${lt},${ln}););out center 20;`;
+    const res = await fetch('https://overpass-api.de/api/interpreter', { method:'POST', body:'data='+encodeURIComponent(query) });
+    const data = await res.json();
+    const places = data.elements.filter(e => e.tags?.name).slice(0, 18);
+
+    if (!places.length) { grid.innerHTML = '<div class="places-empty">No places found nearby. Try another category.</div>'; return; }
+
+    grid.innerHTML = places.map(p => {
+      const t = p.tags;
+      const lt2 = p.lat || p.center?.lat;
+      const ln2 = p.lon || p.center?.lon;
+      const dist = haversine(lt, ln, lt2, ln2);
+      const distStr = dist < 1 ? (dist * 1000).toFixed(0) + 'm' : dist.toFixed(1) + 'km';
+      const addr = [t['addr:housenumber'], t['addr:street'], t['addr:city']].filter(Boolean).join(', ') || 'Nearby location';
+      const cuisine = t.cuisine ? `<span style="font-size:10px;color:var(--violet);">${t.cuisine.replace(';',', ')}</span>` : '';
+      const phone = t.phone ? `<span><i class="fas fa-phone" style="margin-right:3px;"></i>${t.phone}</span>` : '';
+      const website = t.website ? `<span><a href="${t.website}" target="_blank" style="color:var(--accent);">Website ↗</a></span>` : '';
+      const mapUrl = lt2 && ln2 ? `https://www.openstreetmap.org/?mlat=${lt2}&mlon=${ln2}&zoom=17` : '#';
+      return `
+        <div class="place-card">
+          <div class="pc-type">${typeEmoji[type] || '📍'} ${type.replace(/_/g, ' ')}</div>
+          <div class="pc-name">${t.name}</div>
+          ${cuisine}
+          <div class="pc-addr">${addr}</div>
+          <div class="pc-meta">
+            <span class="pc-dist">📍 ${distStr} away</span>
+            ${phone}
+            ${website}
+          </div>
+          <a class="pc-link" href="${mapUrl}" target="_blank"><i class="fas fa-map-location-dot"></i> Open in Map</a>
+        </div>
+      `;
+    }).join('');
+  } catch(err) {
+    console.error(err);
+    grid.innerHTML = '<div class="places-empty">Could not load places. Please try again.</div>';
+  }
+}
+
+function haversine(la1, lo1, la2, lo2) {
+  if (!la2 || !lo2) return 999;
+  const R = 6371, dLa = (la2-la1)*Math.PI/180, dLo = (lo2-lo1)*Math.PI/180;
+  const a = Math.sin(dLa/2)**2 + Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function switchPlaceType(btn, type) {
+  placeType = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  if (lat && lon) loadPlaces(lat, lon, type);
+}
+
+
+const worldCities = [
+  { name: 'London', tz: 'Europe/London' },
+  { name: 'New York', tz: 'America/New_York' },
+  { name: 'Dubai', tz: 'Asia/Dubai' },
+  { name: 'Tokyo', tz: 'Asia/Tokyo' },
+  { name: 'Sydney', tz: 'Australia/Sydney' },
+  { name: 'Mumbai', tz: 'Asia/Kolkata' },
+  { name: 'Paris', tz: 'Europe/Paris' }
+];
+
+function startWorldClock() {
+  const container = document.getElementById('worldClock');
+  container.innerHTML = worldCities.map(c => `
+    <div class="city-clock">
+      <div class="cc-city">${c.name}</div>
+      <div class="cc-time" id="clk_${c.name.replace(' ','_')}">--:--</div>
+      <div class="cc-date" id="clkd_${c.name.replace(' ','_')}">--</div>
+    </div>
+  `).join('');
+
+  function tick() {
+    worldCities.forEach(c => {
+      const now = new Date();
+      const time = now.toLocaleTimeString('en', { timeZone: c.tz, hour: '2-digit', minute: '2-digit' });
+      const date = now.toLocaleDateString('en', { timeZone: c.tz, weekday: 'short', month: 'short', day: 'numeric' });
+      const key = c.name.replace(' ','_');
+      const tel = document.getElementById('clk_'+key);
+      const del = document.getElementById('clkd_'+key);
+      if (tel) tel.textContent = time;
+      if (del) del.textContent = date;
+    });
+  }
+  tick();
+  if (clockInterval) clearInterval(clockInterval);
+  clockInterval = setInterval(tick, 30000);
+}
+
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const page = btn.dataset.page;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + page).classList.add('active');
+    if (page === 'places' && lat) loadPlaces(lat, lon, placeType);
+  });
+});
+
+
+document.getElementById('searchCity').addEventListener('keypress', async e => {
+  if (e.key !== 'Enter') return;
+  const city = e.target.value.trim();
+  if (!city) return;
+  e.target.value = '';
+  lat = null; lon = null;
+  profile.city = city;
+  document.getElementById('ucCity').textContent = city;
+  document.getElementById('miniCity').textContent = city;
+  await bootWeather(city);
+  toast('Showing weather for ' + city, 'success');
+});
+
+
+function setUnit(u) {
+  unit = u;
+  document.getElementById('btnC').classList.toggle('on', u === 'C');
+  document.getElementById('btnF').classList.toggle('on', u === 'F');
+  document.getElementById('togC').classList.toggle('on', u === 'C');
+  document.getElementById('togF').classList.toggle('on', u === 'F');
+  if (wx) { renderDashboard(profile.city); render7Day(); renderAnalytics(); updateMiniWidget(); }
+}
+
+
+document.getElementById('refreshBtn').addEventListener('click', async () => {
+  if (!lat || !lon) return;
+  toast('Refreshing weather data...', 'info');
+  await fetchAll(lat, lon, profile.city);
+  toast('Data updated!', 'success');
+});
+
+function setupAutoRefresh() {
+  setInterval(async () => {
+    if (lat && lon) await fetchAll(lat, lon, profile.city);
+  }, 10 * 60 * 1000);
+}
+
+
+function initVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('voiceBtn').disabled = true;
+    document.getElementById('voiceBtn').title = 'Voice not supported in this browser. Use Chrome.';
+    return;
+  }
+
+  const recog = new SR();
+  recog.continuous = false;
+  recog.interimResults = false;
+  recog.lang = 'en-US';
+
+  document.getElementById('voiceBtn').addEventListener('click', () => {
+    if (voiceActive) { recog.abort(); return; }
+    try { recog.start(); }
+    catch(e) { toast('Could not start microphone. Ensure mic access is allowed.', 'error'); }
+  });
+
+  recog.onstart = () => {
+    voiceActive = true;
+    document.getElementById('voiceBtn').classList.add('listening');
+    document.getElementById('voiceLabel').textContent = 'Listening...';
+    toast('🎙️ Listening for voice command...', 'info');
+  };
+
+  recog.onend = () => {
+    voiceActive = false;
+    document.getElementById('voiceBtn').classList.remove('listening');
+    document.getElementById('voiceLabel').textContent = 'Voice';
+  };
+
+  recog.onerror = e => {
+    voiceActive = false;
+    document.getElementById('voiceBtn').classList.remove('listening');
+    document.getElementById('voiceLabel').textContent = 'Voice';
+    const msgs = { 'not-allowed':'Microphone permission denied. Please allow mic access.', 'no-speech':'No speech detected. Please try again.', 'network':'Network error. Check connection.', 'audio-capture':'No microphone found.' };
+    toast(msgs[e.error] || 'Voice error: ' + e.error, 'error');
+  };
+
+  recog.onresult = e => {
+    const cmd = e.results[0][0].transcript.toLowerCase().trim();
+    toast(`Heard: "${cmd}"`, 'info');
+    handleVoiceCmd(cmd);
+  };
+  recognition = recog;
+}
+
+function handleVoiceCmd(cmd) {
+  const navMap = { 'dashboard':['dashboard','home','main'], 'analytics':['analytics','charts','graph','data'], 'forecast':['forecast','week','7 day','seven day'], 'farmer':['farmer','farming','agriculture','crop'], 'precautions':['precaution','safety','warning'], 'places':['places','nearby','restaurant','cafe'], 'settings':['settings','setting'] };
+  for (const [page, keywords] of Object.entries(navMap)) {
+    if (keywords.some(k => cmd.includes(k))) {
+      const btn = document.querySelector(`[data-page="${page}"]`);
+      if (btn) { btn.click(); return; }
+    }
+  }
+ 
+  document.getElementById('chatPanel').classList.add('open');
+  addMsg(cmd, 'user');
+  setTimeout(() => handleAIChat(cmd), 300);
+}
+
+
+document.getElementById('chatFab').addEventListener('click', () => {
+  const panel = document.getElementById('chatPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open') && document.getElementById('chatMsgs').children.length === 0) {
+    addMsg(`Hi ${profile.name}! 👋 I'm your AI weather assistant powered by Claude. Ask me anything about the weather, farming tips, travel advice, or precautions.`, 'bot');
+  }
+});
+
+document.getElementById('chatSendBtn').addEventListener('click', sendChat);
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+document.getElementById('chatInput').addEventListener('input', e => {
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
+});
+
+function sendSug(btn) {
+  document.getElementById('chatInput').value = btn.textContent;
+  sendChat();
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = ''; inp.style.height = 'auto';
+  document.getElementById('chatSugs').style.display = 'none';
+  addMsg(msg, 'user');
+  chatHistory.push({ role: 'user', content: msg });
+  document.getElementById('chatSendBtn').disabled = true;
+  addMsg('Thinking...', 'bot', true);
+  await handleAIChat(msg);
+  document.getElementById('chatSendBtn').disabled = false;
+}
+
+async function handleAIChat(userMsg) {
+  const weatherContext = wx ? `
+Current weather data for ${profile.city || wx.name}:
+- Temperature: ${Tstr(wx.main.temp)} (feels like ${Tstr(wx.main.feels_like)})
+- Description: ${wx.weather[0].description}
+- Humidity: ${wx.main.humidity}%
+- Wind: ${(wx.wind.speed * 3.6).toFixed(1)} km/h from ${windDir(wx.wind.deg || 0)}
+- Pressure: ${wx.main.pressure} hPa
+- Visibility: ${((wx.visibility || 10000)/1000).toFixed(1)} km
+- Cloud cover: ${wx.clouds?.all}%
+- Rain (1h): ${wx.rain?.['1h'] || 0} mm
+- User occupation: ${profile.occ}
+  ` : 'No weather data loaded yet.';
+
+  const systemPrompt = `You are WeatherPro AI, a helpful and knowledgeable weather assistant. You have access to real-time weather data. Be concise, practical and friendly. If the user is a farmer, give extra agricultural context. Answer in 2-4 sentences unless more detail is needed.
+
+${weatherContext}`;
+
+  try {
+    const messages = [
+      ...chatHistory.slice(-6),
+      { role: 'user', content: userMsg }
+    ];
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Sorry, I could not get a response. Please try again.';
+
+    
+    const msgs = document.getElementById('chatMsgs');
+    const thinking = msgs.querySelector('.thinking');
+    if (thinking) thinking.remove();
+
+    addMsg(reply, 'bot');
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch(err) {
+    const msgs = document.getElementById('chatMsgs');
+    const thinking = msgs.querySelector('.thinking');
+    if (thinking) thinking.remove();
+    
+    addMsg(localChatFallback(userMsg), 'bot');
+  }
+}
+
+function localChatFallback(msg) {
+  if (!wx) return "Weather data hasn't loaded yet. Please wait a moment.";
+  const m = msg.toLowerCase();
+  if (m.includes('temp')) return `It's currently ${Tstr(wx.main.temp)}, feeling like ${Tstr(wx.main.feels_like)}.`;
+  if (m.includes('rain')) return wx.rain ? `Yes, it's raining (${wx.rain['1h'] || 0}mm/hr). Carry an umbrella!` : 'No rain currently detected.';
+  if (m.includes('wind')) return `Wind is blowing at ${(wx.wind.speed*3.6).toFixed(1)} km/h from the ${windDir(wx.wind.deg||0)}.`;
+  if (m.includes('humid')) return `Current humidity is ${wx.main.humidity}%.`;
+  if (m.includes('farm') || m.includes('crop')) return `Check the Farmer Guide tab for detailed agricultural alerts. Current conditions: ${wx.main.humidity > 80 ? 'High disease risk' : 'Acceptable for farming'}.`;
+  return `Current weather: ${capitalize(wx.weather[0].description)}, ${Tstr(wx.main.temp)}. Check the dashboard for full details!`;
+}
+
+function addMsg(text, sender, isThinking = false) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + sender + (isThinking ? ' thinking' : '');
+  div.textContent = text;
+  const cont = document.getElementById('chatMsgs');
+  cont.appendChild(div);
+  cont.scrollTop = cont.scrollHeight;
+}
+
+
+function wxEmoji(main) {
+  const m = { Clear:'☀️', Clouds:'☁️', Rain:'🌧️', Drizzle:'🌦️', Thunderstorm:'⛈️', Snow:'❄️', Mist:'🌫️', Fog:'🌁', Haze:'🌫️', Dust:'🌪️', Smoke:'💨', Sand:'🌪️', Squall:'🌬️', Tornado:'🌪️' };
+  return m[main] || '🌤️';
+}
+
+function capitalize(str) { return str ? str.charAt(0).toUpperCase() + str.slice(1) : ''; }
+
+function toast(msg, type = 'info') {
+  const cont = document.getElementById('toastContainer');
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  const div = document.createElement('div');
+  div.className = 'toast ' + type;
+  div.innerHTML = `<span style="opacity:0.7">${icons[type]||'ℹ'}</span> ${msg}`;
+  cont.appendChild(div);
+  setTimeout(() => { div.style.animation = 'slideOut .3s ease-in forwards'; setTimeout(() => div.remove(), 300); }, 3500);
+}
+
+function clearCache() {
+  try { localStorage.clear(); toast('Cache cleared!', 'success'); }
+  catch { toast('Nothing to clear', 'info'); }
+}
+
+
+document.getElementById('togBg').addEventListener('click', function() {
+  this.classList.toggle('on');
+  animBg = this.classList.contains('on');
+  if (!animBg) ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+});
+
+
+initVoice();
+console.log('⚡ WeatherPro Enhanced v3.0 — Loaded');
+</script>
+</body>
+</html>
